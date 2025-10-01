@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Barber Shop - Customer Management</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 3px solid #e74c3c;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .connection-status {
+            font-size: 11px;
+            margin-top: 8px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        .connected {
+            background: #27ae60;
+            color: white;
+        }
+
+        .disconnected {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .nav {
+            display: flex;
+            background: #34495e;
+            border-bottom: 1px solid #2c3e50;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 15px 10px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .nav-btn.active {
+            background: #e74c3c;
+            font-weight: bold;
+        }
+
+        .nav-btn:hover {
+            background: #3c5a7a;
+        }
+
+        .page {
+            display: none;
+            padding: 20px;
+            min-height: 500px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .page h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 2px solid #e74c3c;
+            padding-bottom: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+            background: #f8f9fa;
+        }
+
+        .form-control:focus {
+            border-color: #3498db;
+            outline: none;
+            background: white;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3);
+        }
+
+        .btn-secondary {
+            background: #3498db;
+        }
+
+        .btn-secondary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        .token-display {
+            text-align: center;
+            padding: 25px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px dashed #e74c3c;
+        }
+
+        .token-display h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .token-number {
+            font-size: 42px;
+            font-weight: bold;
+            color: #e74c3c;
+            margin: 15px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .token-display p {
+            margin: 8px 0;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .queue-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+
+        .queue-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 10px;
+            border-left: 4px solid #3498db;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .queue-item:hover {
+            transform: translateX(5px);
+        }
+
+        .queue-item.current {
+            border-left-color: #e74c3c;
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+            font-weight: bold;
+        }
+
+        .customer-info {
+            flex: 1;
+        }
+
+        .customer-name {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .service {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .phone {
+            color: #3498db;
+            font-size: 13px;
+            margin-top: 3px;
+        }
+
+        .token-info {
+            text-align: right;
+        }
+
+        .token {
+            font-size: 24px;
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 5px;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #7f8c8d;
+            background: #ecf0f1;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .admin-controls {
+            display: flex;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .admin-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .next-btn {
+            background: #27ae60;
+            color: white;
+        }
+
+        .next-btn:hover {
+            background: #219a52;
+            transform: translateY(-2px);
+        }
+
+        .complete-btn {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .complete-btn:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .service-list {
+            margin: 20px 0;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .service-item {
+            background: white;
+            padding: 12px 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border-left: 3px solid #27ae60;
+        }
+
+        .service-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+        }
+
+        .password-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #e74c3c;
+        }
+
+        .export-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 1px solid #ddd;
+        }
+
+        .firebase-config {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: 11px;
+            border-left: 4px solid #3498db;
+        }
+
+        .firebase-config h4 {
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-size: 13px;
+        }
+
+        .export-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .export-section p {
+            color: #7f8c8d;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        .section-divider {
+            height: 2px;
+            background: linear-gradient(to right, transparent, #e74c3c, transparent);
+            margin: 25px 0;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                border-radius: 12px;
+            }
+            
+            .header h1 {
+                font-size: 20px;
+            }
+            
+            .nav-btn {
+                font-size: 13px;
+                padding: 12px 8px;
+            }
+            
+            .page {
+                padding: 15px;
+            }
+            
+            .token-number {
+                font-size: 36px;
+            }
+        }
+
+        /* Animation for token generation */
+        @keyframes tokenPop {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .token-pop {
+            animation: tokenPop 0.5s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Smart Barber Shop</h1>
+            <p>Customer Management System</p>
+            <div class="connection-status disconnected" id="connectionStatus">
+                🔴 Connecting to Database...
+            </div>
+        </div>
+
+        <div class="nav">
+            <button class="nav-btn active" onclick="showPage('customer')">Customer</button>
+            <button class="nav-btn" onclick="showPage('queue')">Current Queue</button>
+            <button class="nav-btn" onclick="showAdminLogin()">Admin</button>
+        </div>
+
+        <!-- Customer Page -->
+        <div id="customer" class="page active">
+            <h2>New Token</h2>
+            <div class="form-group">
+                <label>Your Name:</label>
+                <input type="text" id="customerName" class="form-control" placeholder="Enter your name">
+            </div>
+            <div class="form-group">
+                <label>Phone Number:</label>
+                <input type="tel" id="customerPhone" class="form-control" placeholder="Enter your phone number">
+            </div>
+            <div class="form-group">
+                <label>Service Required:</label>
+                <select id="customerService" class="form-control">
+                    <!-- Services will be loaded dynamically -->
+                </select>
+            </div>
+            <button class="btn" onclick="generateToken()">Get Token</button>
+
+            <div id="tokenResult" class="token-display" style="display: none;">
+                <h3>Your Token Number</h3>
+                <div class="token-number" id="displayToken">001</div>
+                <p>Name: <span id="displayName"></span></p>
+                <p>Service: <span id="displayService"></span></p>
+                <p>Estimated Wait: <span id="waitTime">10-15 minutes</span></p>
+            </div>
+        </div>
+
+        <!-- Queue Page -->
+        <div id="queue" class="page">
+            <h2>Current Queue</h2>
+            <div class="queue-list" id="queueList">
+                <div class="loading">Loading queue data...</div>
+            </div>
+            <button class="btn btn-secondary" onclick="showPage('customer')">Get New Token</button>
+        </div>
+
+        <!-- Admin Login Page -->
+        <div id="adminLogin" class="page">
+            <div class="password-section">
+                <h2>Admin Login</h2>
+                <div class="form-group">
+                    <label>Password:</label>
+                    <input type="password" id="adminPassword" class="form-control" placeholder="Enter admin password">
+                </div>
+                <button class="btn" onclick="checkAdminPassword()">Login</button>
+            </div>
+        </div>
+
+        <!-- Admin Panel Page -->
+        <div id="adminPanel" class="page">
+            <h2>Admin Panel</h2>
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalCustomers">0</div>
+                    <div class="stat-label">Total Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="waitingCustomers">0</div>
+                    <div class="stat-label">Waiting</div>
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <!-- Service Management Section -->
+            <div class="service-list">
+                <h3 style="color: #2c3e50; margin-bottom: 15px;">Manage Services</h3>
+                <div class="form-group">
+                    <label>Add New Service:</label>
+                    <input type="text" id="newService" class="form-control" placeholder="Enter service name">
+                </div>
+                <button class="btn btn-success" onclick="addService()">Add Service</button>
+
+                <div style="margin-top: 20px;">
+                    <div id="serviceList">
+                        <div class="loading">Loading services...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <h3>Current Customer</h3>
+            <div id="currentCustomer" class="queue-item current" style="display: none;">
+                <div class="customer-info">
+                    <div class="customer-name" id="currentName">No customer</div>
+                    <div class="service" id="currentService">-</div>
+                    <div class="phone" id="currentPhone">-</div>
+                </div>
+                <div class="token-info">
+                    <div class="token" id="currentToken">-</div>
+                    <div class="status" id="currentStatus">Waiting</div>
+                </div>
+            </div>
+
+            <div class="admin-controls">
+                <button class="admin-btn next-btn" onclick="nextCustomer()">Next Customer</button>
+                <button class="admin-btn complete-btn" onclick="completeService()">Service Done</button>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <h3>Waiting Queue</h3>
+            <div class="queue-list" id="adminQueueList">
+                <div class="loading">Loading queue data...</div>
+            </div>
+
+            <!-- Firebase Status Section -->
+            <div class="firebase-config">
+                <h4>Database Status</h4>
+                <p>Status: <span id="dbStatus">Connecting...</span></p>
+                <p>Last Sync: <span id="lastSync">Never</span></p>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <!-- Export Section -->
+            <div class="export-section">
+                <h3>Export Data</h3>
+                <p>Download all customer data in CSV format:</p>
+                <button class="btn btn-secondary" onclick="exportToCSV()">Export to CSV</button>
+                <button class="btn" onclick="clearAllData()" style="background: #e74c3c; margin-top: 10px;">Clear All Data</button>
+                <button class="btn" onclick="logoutAdmin()" style="background: #95a5a6; margin-top: 10px;">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration - Aapka actual Firebase config
+        const firebaseConfig = {
+            apiKey: "AIzaSyBchw1E-oJFROTMCSnfV0pEepkR_sNJdGc",
+            authDomain: "barbershopapp-c1563.firebaseapp.com",
+            databaseURL: "https://barbershopapp-c1563-default-rtdb.firebaseio.com",
+            projectId: "barbershopapp-c1563",
+            storageBucket: "barbershopapp-c1563.firebasestorage.app",
+            messagingSenderId: "650707812105",
+            appId: "1:650707812105:web:fd6c70111f88d67c9bddd8"
+        };
+
+        // Admin Password
+        const ADMIN_PASSWORD = "706530";
+
+        // Global Variables
+        let tokens = [];
+        let currentToken = null;
+        let tokenCounter = 1;
+        let services = [];
+        let db;
+
+        // Initialize Firebase
+        function initializeFirebase() {
+            try {
+                // Initialize Firebase
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                
+                // Update connection status
+                updateConnectionStatus('🟢 Firebase Connected');
+                document.getElementById('dbStatus').textContent = 'Connected';
+                document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+                
+                // Load initial data
+                loadInitialData();
+                
+            } catch (error) {
+                console.error('Firebase initialization error:', error);
+                updateConnectionStatus('🔴 Firebase Error - Using Local Storage');
+                document.getElementById('dbStatus').textContent = 'Error';
+                loadFromLocalStorage();
+            }
+        }
+
+        function updateConnectionStatus(message) {
+            const statusElement = document.getElementById('connectionStatus');
+            statusElement.textContent = message;
+            statusElement.className = 'connection-status ' + 
+                (message.includes('Connected') ? 'connected' : 'disconnected');
+        }
+
+        // Load initial data from Firebase
+        function loadInitialData() {
+            // Load tokens
+            db.ref('tokens').on('value', (snapshot) => {
+                const data = snapshot.val();
+                tokens = data ? Object.values(data) : [];
+                updateDisplay();
+                saveToLocalStorage();
+                document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+            });
+
+            // Load current token
+            db.ref('currentToken').on('value', (snapshot) => {
+                currentToken = snapshot.val();
+                updateDisplay();
+                saveToLocalStorage();
+                document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+            });
+
+            // Load token counter
+            db.ref('tokenCounter').on('value', (snapshot) => {
+                tokenCounter = snapshot.val() || 1;
+                saveToLocalStorage();
+                document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+            });
+
+            // Load services
+            db.ref('services').on('value', (snapshot) => {
+                const data = snapshot.val();
+                services = data ? Object.values(data) : getDefaultServices();
+                initializeServices();
+                displayServices();
+                saveToLocalStorage();
+                document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+            });
+        }
+
+        function getDefaultServices() {
+            return ["Hair Cut", "Shave", "Hair Color", "Beard Trim", "Hair Wash"];
+        }
+
+        function loadFromLocalStorage() {
+            tokens = JSON.parse(localStorage.getItem('barberTokens')) || [];
+            currentToken = JSON.parse(localStorage.getItem('currentToken')) || null;
+            tokenCounter = parseInt(localStorage.getItem('tokenCounter')) || 1;
+            services = JSON.parse(localStorage.getItem('barberServices')) || getDefaultServices();
+            
+            initializeServices();
+            displayServices();
+            updateDisplay();
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('barberTokens', JSON.stringify(tokens));
+            localStorage.setItem('currentToken', JSON.stringify(currentToken));
+            localStorage.setItem('tokenCounter', tokenCounter.toString());
+            localStorage.setItem('barberServices', JSON.stringify(services));
+        }
+
+        // Initialize services dropdown
+        function initializeServices() {
+            const serviceSelect = document.getElementById('customerService');
+            serviceSelect.innerHTML = '';
+            
+            services.forEach(service => {
+                const option = document.createElement('option');
+                option.value = service;
+                option.textContent = service;
+                serviceSelect.appendChild(option);
+            });
+        }
+
+        // Display services in admin panel
+        function displayServices() {
+            const serviceList = document.getElementById('serviceList');
+            
+            if (services.length === 0) {
+                serviceList.innerHTML = '<p style="text-align: center; color: #7f8c8d;">No services added yet.</p>';
+                return;
+            }
+            
+            let html = '';
+            services.forEach((service, index) => {
+                html += `
+                    <div class="service-item">
+                        <span style="font-weight: 500;">${service}</span>
+                        <div class="service-actions">
+                            <button class="delete-btn" onclick="deleteService(${index})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+            serviceList.innerHTML = html;
+        }
+
+        // Add new service
+        function addService() {
+            const newServiceInput = document.getElementById('newService');
+            const newService = newServiceInput.value.trim();
+            
+            if (!newService) {
+                alert('Please enter a service name');
+                return;
+            }
+            
+            if (services.includes(newService)) {
+                alert('This service already exists');
+                return;
+            }
+            
+            services.push(newService);
+            
+            if (db) {
+                db.ref('services').set(services)
+                    .then(() => {
+                        document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+                    })
+                    .catch(error => {
+                        console.error('Error saving service:', error);
+                        saveToLocalStorage();
+                    });
+            } else {
+                saveToLocalStorage();
+            }
+            
+            newServiceInput.value = '';
+            displayServices();
+            initializeServices();
+            
+            alert(`Service "${newService}" added successfully!`);
+        }
+
+        // Delete service
+        function deleteService(index) {
+            if (confirm(`Are you sure you want to delete "${services[index]}"?`)) {
+                services.splice(index, 1);
+                
+                if (db) {
+                    db.ref('services').set(services)
+                        .then(() => {
+                            document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+                        })
+                        .catch(error => {
+                            console.error('Error deleting service:', error);
+                            saveToLocalStorage();
+                        });
+                } else {
+                    saveToLocalStorage();
+                }
+                
+                displayServices();
+                initializeServices();
+            }
+        }
+
+        // Admin login functions
+        function showAdminLogin() {
+            showPage('adminLogin');
+        }
+
+        function checkAdminPassword() {
+            const passwordInput = document.getElementById('adminPassword');
+            const password = passwordInput.value;
+            
+            if (password === ADMIN_PASSWORD) {
+                showPage('adminPanel');
+                displayServices();
+                displayAdminQueue();
+                updateStats();
+                passwordInput.value = ''; // Clear password field
+            } else {
+                alert('Incorrect password! Please try again.');
+                passwordInput.value = '';
+                passwordInput.focus();
+            }
+        }
+
+        function logoutAdmin() {
+            showPage('customer');
+            // Reset nav buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector('.nav-btn').classList.add('active');
+        }
+
+        // Page navigation
+        function showPage(pageName) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Remove active class from all nav buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(pageName).classList.add('active');
+            
+            // Find and activate corresponding nav button
+            const navButtons = document.querySelectorAll('.nav-btn');
+            if (pageName === 'customer') navButtons[0].classList.add('active');
+            else if (pageName === 'queue') navButtons[1].classList.add('active');
+            else if (pageName === 'adminLogin' || pageName === 'adminPanel') navButtons[2].classList.add('active');
+            
+            // Refresh displays when pages are shown
+            if (pageName === 'queue') {
+                displayQueue();
+            }
+            if (pageName === 'adminPanel') {
+                displayAdminQueue();
+                updateStats();
+            }
+        }
+
+        // Token generation
+        function generateToken() {
+            const name = document.getElementById('customerName').value.trim();
+            const phone = document.getElementById('customerPhone').value.trim();
+            const service = document.getElementById('customerService').value;
+
+            if (!name) {
+                alert('Please enter your name');
+                document.getElementById('customerName').focus();
+                return;
+            }
+
+            if (!phone) {
+                alert('Please enter your phone number');
+                document.getElementById('customerPhone').focus();
+                return;
+            }
+
+            const tokenNumber = tokenCounter.toString().padStart(3, '0');
+            tokenCounter++;
+
+            const newToken = {
+                token: tokenNumber,
+                name: name,
+                phone: phone,
+                service: service,
+                status: 'waiting',
+                timestamp: new Date().toLocaleString()
+            };
+
+            tokens.push(newToken);
+
+            // Save to Firebase or localStorage
+            if (db) {
+                db.ref('tokens').set(tokens)
+                    .then(() => {
+                        return db.ref('tokenCounter').set(tokenCounter);
+                    })
+                    .then(() => {
+                        document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+                    })
+                    .catch(error => {
+                        console.error('Error saving token:', error);
+                        saveToLocalStorage();
+                    });
+            } else {
+                saveToLocalStorage();
+            }
+
+            // Display token to customer
+            const tokenResult = document.getElementById('tokenResult');
+            document.getElementById('displayToken').textContent = tokenNumber;
+            document.getElementById('displayName').textContent = name;
+            document.getElementById('displayService').textContent = service;
+            tokenResult.style.display = 'block';
+            tokenResult.classList.add('token-pop');
+
+            // Clear form
+            document.getElementById('customerName').value = '';
+            document.getElementById('customerPhone').value = '';
+
+            // Show notification
+            alert(`Token #${tokenNumber} generated successfully!\nPlease wait for your turn.`);
+
+            // Scroll to token result
+            setTimeout(() => {
+                tokenResult.scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+
+        // Display functions
+        function displayQueue() {
+            const queueList = document.getElementById('queueList');
+            
+            const waitingTokens = tokens.filter(token => token.status === 'waiting');
+
+            if (waitingTokens.length === 0) {
+                queueList.innerHTML = '<div class="queue-item"><div class="customer-info">No customers waiting</div></div>';
+                return;
+            }
+
+            let html = '';
+            waitingTokens.forEach(token => {
+                const isCurrent = currentToken && currentToken.token === token.token;
+                html += `
+                    <div class="queue-item ${isCurrent ? 'current' : ''}">
+                        <div class="customer-info">
+                            <div class="customer-name">${token.name}</div>
+                            <div class="service">${token.service}</div>
+                        </div>
+                        <div class="token-info">
+                            <div class="token">${token.token}</div>
+                            <div class="status">${isCurrent ? 'Currently Serving' : 'Waiting'}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            queueList.innerHTML = html;
+        }
+
+        function displayAdminQueue() {
+            const adminQueueList = document.getElementById('adminQueueList');
+            
+            const waitingTokens = tokens.filter(token => token.status === 'waiting');
+
+            if (waitingTokens.length === 0) {
+                adminQueueList.innerHTML = '<div class="queue-item"><div class="customer-info">No customers waiting</div></div>';
+                document.getElementById('currentCustomer').style.display = 'none';
+                return;
+            }
+
+            // Show current customer
+            if (currentToken) {
+                document.getElementById('currentCustomer').style.display = 'flex';
+                document.getElementById('currentName').textContent = currentToken.name;
+                document.getElementById('currentService').textContent = currentToken.service;
+                document.getElementById('currentPhone').textContent = currentToken.phone;
+                document.getElementById('currentToken').textContent = currentToken.token;
+                document.getElementById('currentStatus').textContent = 'Currently Serving';
+            } else {
+                document.getElementById('currentCustomer').style.display = 'none';
+            }
+
+            // Display waiting queue
+            let html = '';
+            waitingTokens.forEach(token => {
+                if (!currentToken || token.token !== currentToken.token) {
+                    html += `
+                        <div class="queue-item">
+                            <div class="customer-info">
+                                <div class="customer-name">${token.name}</div>
+                                <div class="service">${token.service}</div>
+                                <div class="phone">📞 ${token.phone}</div>
+                            </div>
+                            <div class="token-info">
+                                <div class="token">${token.token}</div>
+                                <div class="status">${token.timestamp}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            adminQueueList.innerHTML = html;
+        }
+
+        // Admin control functions
+        function nextCustomer() {
+            const waitingTokens = tokens.filter(token => token.status === 'waiting');
+            
+            if (waitingTokens.length === 0) {
+                alert('No customers waiting in queue');
+                return;
+            }
+
+            // Find next customer (exclude current if any)
+            let nextToken;
+            if (currentToken) {
+                nextToken = waitingTokens.find(token => token.token !== currentToken.token);
+            } else {
+                nextToken = waitingTokens[0];
+            }
+
+            if (!nextToken) {
+                alert('No more customers waiting');
+                return;
+            }
+
+            currentToken = nextToken;
+            
+            // Save to Firebase or localStorage
+            if (db) {
+                db.ref('currentToken').set(currentToken)
+                    .then(() => {
+                        document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+                    })
+                    .catch(error => {
+                        console.error('Error updating current token:', error);
+                        saveToLocalStorage();
+                    });
+            } else {
+                saveToLocalStorage();
+            }
+            
+            updateDisplay();
+            updateStats();
+
+            alert(`Now serving: ${currentToken.name} (Token #${currentToken.token})`);
+        }
+
+        function completeService() {
+            if (!currentToken) {
+                alert('No customer is currently being served');
+                return;
+            }
+
+            // Mark current token as completed
+            const tokenIndex = tokens.findIndex(token => token.token === currentToken.token);
+            if (tokenIndex !== -1) {
+                tokens[tokenIndex].status = 'completed';
+            }
+
+            currentToken = null;
+            
+            // Save to Firebase or localStorage
+            if (db) {
+                db.ref('tokens').set(tokens)
+                    .then(() => {
+                        return db.ref('currentToken').set(null);
+                    })
+                    .then(() => {
+                        document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+                    })
+                    .catch(error => {
+                        console.error('Error completing service:', error);
+                        saveToLocalStorage();
+                    });
+            } else {
+                saveToLocalStorage();
+            }
+            
+            updateDisplay();
+            updateStats();
+
+            alert('Service marked as completed!');
+        }
+
+        function updateStats() {
+            const totalToday = tokens.length;
+            const waiting = tokens.filter(token => token.status === 'waiting').length;
+
+            document.getElementById('totalCustomers').textContent = totalToday;
+            document.getElementById('waitingCustomers').textContent = waiting;
+        }
+
+        // CSV Export
+        function exportToCSV() {
+            if (tokens.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            const headers = ['Token', 'Name', 'Phone', 'Service', 'Status', 'Timestamp'];
+            const csvData = tokens.map(token => [
+                token.token,
+                `"${token.name}"`,
+                token.phone,
+                `"${token.service}"`,
+                token.status,
+                `"${token.timestamp}"`
+            ]);
+
+            let csvContent = 'data:text/csv;charset=utf-8,';
+            csvContent += headers.join(',') + '\n';
+            csvData.forEach(row => {
+                csvContent += row.join(',') + '\n';
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `barber_shop_data_${new Date().toLocaleDateString().replace(/\//g, '-')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Clear all data
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear ALL data? This cannot be undone!')) {
+                tokens = [];
+                currentToken = null;
+                tokenCounter = 1;
+                
+                if (db) {
+                    db.ref('tokens').set([])
+                        .then(() => {
+                            return db.ref('currentToken').set(null);
+                        })
+                        .then(() => {
+                            return db.ref('tokenCounter').set(1);
+                        })
+                        .then(() => {
+                            document.getElementById('lastSync').textContent = new Date().toLocaleTimeString();
+                        })
+                        .catch(error => {
+                            console.error('Error clearing data:', error);
+                            saveToLocalStorage();
+                        });
+                } else {
+                    saveToLocalStorage();
+                }
+                
+                updateDisplay();
+                updateStats();
+                alert('All data cleared successfully!');
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeFirebase();
+            initializeServices();
+            displayQueue();
+            updateStats();
+            
+            // Auto-focus on name field when customer page loads
+            document.getElementById('customerName').focus();
+        });
+    </script>
+</body>
+</html>
